@@ -2431,15 +2431,20 @@ class _AuctionScreenState extends ConsumerState<AuctionScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Product Image
-                          SizedBox(
-                            width: 80,
-                            height: 80,
+                          // Lot photo. Wider than tall so a note or medal
+                          // is not cropped at the sides of the row.
+                          Container(
+                            width: 116,
+                            height: 86,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF6F3EC),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            clipBehavior: Clip.antiAlias,
                             child: CachedLotImage(
                               imageUrl: product.imageUrl,
-                              fit: BoxFit.cover,
-                              memCacheHeight: 280,
-                              borderRadius: BorderRadius.circular(8),
+                              fit: BoxFit.contain,
+                              memCacheWidth: 348,
                             ),
                           ),
                           gapW12,
