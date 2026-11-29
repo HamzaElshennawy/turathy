@@ -63,6 +63,7 @@ abstract class SocketConfig {
     // ── Auction Lifecycle ─────────────────────────────────────────────────────
     'auctionPreStarted',    // Sent before the first item goes live
     'auctionStarted',       // Triggered when an auction session begins
+    'lotCountdownStarted',  // A lot timer has just been armed
     'auction_change_product', // Triggered when switching to a new item
     'auctionCanceled',      // Handle administrative cancellations
     'auctionItemEnded',     // Finalized a single item's bidding

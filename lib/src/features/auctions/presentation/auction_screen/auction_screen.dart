@@ -29,6 +29,7 @@ import 'package:turathy/src/core/helper/share/item_share_sheet.dart';
 import 'package:turathy/src/features/favorites/presentation/controllers/favorites_provider.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/live_auction_screen.dart';
 import 'package:turathy/src/features/notifications/presentation/notifications_screen.dart';
+import 'package:turathy/src/core/helper/fcm/fcm_service.dart';
 import 'package:turathy/src/core/helper/live_bid_sync.dart';
 import 'package:turathy/src/features/auctions/data/auction_access_service.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/profile_auction_gate.dart';
@@ -338,6 +339,16 @@ class _AuctionScreenState extends ConsumerState<AuctionScreen> {
         .listen((event) {
           if (!mounted) return;
           if (event.id == auctionId) {
+            FCMService().showRoomAlert(
+              title: 'auctionLiveStartedTitle'.tr(),
+              body: 'auctionLiveStartedBody'.tr(),
+              dedupeKey: 'auction-start-$auctionId',
+              type: 'AUCTION_STARTED',
+              payload: {
+                'type': 'AUCTION_STARTED',
+                'auctionId': '$auctionId',
+              },
+            );
             _checkAccess();
             // Refetch auction details so _currentAuction picks up
             // currentProduct, isLive, etc. from the server.
@@ -479,7 +490,10 @@ class _AuctionScreenState extends ConsumerState<AuctionScreen> {
           }
 
           _showFloatingToast(
-            'priceUpdatedRetry'.tr(),
+            bidRejectionMessageKey(
+              code: data['code']?.toString(),
+              message: data['message']?.toString(),
+            ).tr(),
             icon: Icons.sync_problem_outlined,
             color: Colors.orange,
           );

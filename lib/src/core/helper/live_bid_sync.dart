@@ -1,5 +1,35 @@
 import 'package:turathy/src/features/auctions/domain/auction_model.dart';
 
+/// Snackbar key for a rejected bid. The price sentence is only for an amount miss.
+String bidRejectionMessageKey({String? code, String? message}) {
+  final normalizedCode = (code ?? '').toUpperCase();
+  final normalizedMessage = (message ?? '').toLowerCase();
+  if (normalizedMessage.contains('max bid limit exceeded')) {
+    return 'bidLimitExceeded';
+  }
+  if (normalizedCode == 'ACCESS_DENIED' ||
+      normalizedMessage.contains('admin approval')) {
+    return 'needAdminApprovalToBid';
+  }
+  if (normalizedCode == 'UNAUTHORIZED' ||
+      normalizedMessage.contains('unauthorized')) {
+    return 'bidSessionRetry';
+  }
+  if (normalizedCode == 'PROFILE_INCOMPLETE' ||
+      normalizedMessage.contains('complete your profile') ||
+      normalizedMessage.contains('missing:')) {
+    return 'bidProfileIncomplete';
+  }
+  if (normalizedCode == 'BID_REJECTED' ||
+      normalizedMessage.contains('bid must be') ||
+      normalizedMessage.contains('starting bid') ||
+      normalizedMessage.contains('current increments') ||
+      normalizedMessage.contains('bid was not accepted')) {
+    return 'priceUpdatedRetry';
+  }
+  return 'bidSendFailed';
+}
+
 /// Ignore a live-room bid event when it belongs to a different lot
 /// than the one currently open for bidding.
 bool shouldIgnoreLiveBid({

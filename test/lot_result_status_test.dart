@@ -213,6 +213,18 @@ void main() {
         explicitLotSale(productExpired: true, productIsSold: false),
         isFalse,
       );
+      expect(
+        closedLotSoldFlag(eventIsSold: null, previousSold: true),
+        isTrue,
+      );
+      expect(
+        closedLotSoldFlag(eventIsSold: false, previousSold: true),
+        isFalse,
+      );
+      expect(
+        closedLotSoldFlag(eventIsSold: true, previousSold: false),
+        isTrue,
+      );
     });
   });
 
@@ -226,6 +238,12 @@ void main() {
       );
       expect(stampId, 11);
       expect(explicitLotSale(productIsSold: null, productExpired: null), isNull);
+      expect(explicitLotSale(eventIsSold: null, productIsSold: true), isTrue);
+      expect(lotExplicitlyUnsold(auctionClosed: true), isFalse);
+      expect(
+        lotExplicitlyUnsold(auctionClosed: true, productIsExpired: true),
+        isTrue,
+      );
       expect(
         settledLotBadge(
           isSold: false,

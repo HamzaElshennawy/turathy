@@ -542,6 +542,7 @@ class SocketActions {
     double amount,
     int productId,
   ) async {
+    await _service.ensureCurrentAuth();
     await _ensureConnected();
     await AnalyticsService.logBidPlaced(
       auctionId: auctionId,

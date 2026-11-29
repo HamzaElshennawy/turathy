@@ -213,6 +213,7 @@ class _AuctionBiddingControlsWidgetState
   num? _acceptedOwnMax;
   bool _suppressServerMax = false;
   num? _rejectedPriceFloor;
+  num? _pendingMinimumBid;
   num? _acceptedVisiblePrice;
   int? _ackLeaderUserId;
   bool _ackOutbid = false;
@@ -239,6 +240,7 @@ class _AuctionBiddingControlsWidgetState
       _acceptedOwnMax = null;
       _suppressServerMax = false;
       _rejectedPriceFloor = null;
+      _pendingMinimumBid = null;
       _acceptedVisiblePrice = null;
       _ackLeaderUserId = null;
       _ackOutbid = false;
@@ -292,23 +294,33 @@ class _AuctionBiddingControlsWidgetState
   }
 
   List<num> _bidStepsFor(num basePrice, int? productId) {
-    if (_memoizedBidStepsBase == basePrice &&
+    final bool cacheHit =
+        _memoizedBidStepsBase == basePrice &&
         _memoizedBidStepsProductId == productId &&
-        _memoizedBidSteps.length == 50) {
-      return _memoizedBidSteps;
+        _memoizedBidSteps.length == 50;
+    if (!cacheHit) {
+      final bool isBaseChanged =
+          _memoizedBidStepsBase != null &&
+          (_memoizedBidStepsBase != basePrice ||
+              _memoizedBidStepsProductId != productId);
+      _memoizedBidStepsBase = basePrice;
+      _memoizedBidStepsProductId = productId;
+      _memoizedBidSteps = buildBidSteps(basePrice, 50, productId: productId);
+      final maxIndex = _memoizedBidSteps.isEmpty
+          ? 0
+          : _memoizedBidSteps.length - 1;
+      if (isBaseChanged || _selectedMaxBidIndex > maxIndex) {
+        _selectedMaxBidIndex = 0;
+        _jumpPickerIfNeeded();
+      }
     }
-    final bool isBaseChanged =
-        _memoizedBidStepsBase != null &&
-        (_memoizedBidStepsBase != basePrice ||
-            _memoizedBidStepsProductId != productId);
-    _memoizedBidStepsBase = basePrice;
-    _memoizedBidStepsProductId = productId;
-    _memoizedBidSteps = buildBidSteps(basePrice, 50, productId: productId);
-    final maxIndex = _memoizedBidSteps.isEmpty
-        ? 0
-        : _memoizedBidSteps.length - 1;
-    if (isBaseChanged || _selectedMaxBidIndex > maxIndex) {
-      _selectedMaxBidIndex = 0;
+    final minimum = _pendingMinimumBid;
+    if (minimum != null && _memoizedBidSteps.isNotEmpty) {
+      _selectedMaxBidIndex = bidStepIndexForMinimum(
+        _memoizedBidSteps,
+        minimum,
+      );
+      _pendingMinimumBid = null;
       _jumpPickerIfNeeded();
     }
     return _memoizedBidSteps;
@@ -425,9 +437,20 @@ class _AuctionBiddingControlsWidgetState
         return;
       }
       final price = event.currentPrice;
-      if (price == null || price <= 0) return;
-      if (_rejectedPriceFloor != null && price <= _rejectedPriceFloor!) return;
-      setState(() => _rejectedPriceFloor = price);
+      final minimum = event.minimumBid;
+      if ((price == null || price <= 0) && (minimum == null || minimum <= 0)) {
+        return;
+      }
+      setState(() {
+        if (price != null &&
+            price > 0 &&
+            (_rejectedPriceFloor == null || price > _rejectedPriceFloor!)) {
+          _rejectedPriceFloor = price;
+        }
+        if (minimum != null && minimum > 0) {
+          _pendingMinimumBid = minimum;
+        }
+      });
     });
     ref.listen(timerExtendedEventProvider, (previous, next) {
       final expiryDateTime = next.valueOrNull?.expiryDate;

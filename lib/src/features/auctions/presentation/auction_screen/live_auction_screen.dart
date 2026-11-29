@@ -127,6 +127,8 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
   StreamSubscription? _bidRejectedSubscription;
   StreamSubscription? _bidAcceptedSubscription;
   StreamSubscription? _auctionSyncSubscription;
+  StreamSubscription? _auctionStartedAlertSubscription;
+  StreamSubscription? _lotCountdownSubscription;
   DateTime? _scheduledFailSafeExpiry;
   DateTime? _failSafeFiredForExpiry;
   num? _liveCurrentPrice;
@@ -169,31 +171,15 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
         .listen((data) {
           if (mounted && data != null) {
             final message = data['message'] ?? data.toString();
-
-            // Check if message is related to bid limit
-            if (message.toString().toLowerCase().contains(
-              'max bid limit exceeded',
-            )) {
-              AppFunctions.showSnackBar(
-                context: context,
-                message: AppStrings.bidLimitExceeded.tr(),
-                isError: true,
-              );
-            } else if (message.toString().toLowerCase().contains(
-              'admin approval',
-            )) {
-              AppFunctions.showSnackBar(
-                context: context,
-                message: AppStrings.needAdminApprovalToBid.tr(),
-                isError: true,
-              );
-            } else {
-              AppFunctions.showSnackBar(
-                context: context,
-                message: AppStrings.bidSendFailed.tr(),
-                isError: true,
-              );
-            }
+            final code = data is Map ? data['code']?.toString() : null;
+            AppFunctions.showSnackBar(
+              context: context,
+              message: bidRejectionMessageKey(
+                code: code,
+                message: message.toString(),
+              ).tr(),
+              isError: true,
+            );
           }
         });
 
@@ -215,8 +201,15 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
             return;
           }
           final serverPrice = (data['currentPrice'] as num?);
-          if (serverPrice != null) {
-            _applyRoomBidUpdate(currentPrice: serverPrice);
+          final messageKey = bidRejectionMessageKey(
+            code: data['code']?.toString(),
+            message: data['message']?.toString(),
+          );
+          if (serverPrice != null && messageKey == 'priceUpdatedRetry') {
+            _applyRoomBidUpdate(
+              currentPrice: serverPrice,
+              eventProductId: productId,
+            );
           }
           final rawClientBid = data['clientBidId'] ?? data['client_bid_id'];
           final clientBidId = rawClientBid?.toString();
@@ -227,8 +220,62 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
           );
           AppFunctions.showSnackBar(
             context: context,
-            message: 'priceUpdatedRetry'.tr(),
+            message: messageKey.tr(),
             icon: Icons.info_outline,
+          );
+        });
+
+    _auctionStartedAlertSubscription = socketService
+        .getEventStream<dynamic>('auctionStarted', (data) => data)
+        .listen((data) {
+          if (!mounted || data is! Map) return;
+          final rawId = data['id'] ?? data['auctionId'];
+          final startedId = rawId is num
+              ? rawId.toInt()
+              : int.tryParse('$rawId');
+          if (startedId != null && startedId != widget.auctionId) return;
+          FCMService().showRoomAlert(
+            title: 'auctionLiveStartedTitle'.tr(),
+            body: 'auctionLiveStartedBody'.tr(),
+            dedupeKey: 'auction-start-${widget.auctionId}',
+            type: 'AUCTION_STARTED',
+            payload: {
+              'type': 'AUCTION_STARTED',
+              'auctionId': '${widget.auctionId}',
+            },
+          );
+        });
+
+    _lotCountdownSubscription = socketService
+        .getEventStream<dynamic>('lotCountdownStarted', (data) => data)
+        .listen((data) {
+          if (!mounted || data is! Map) return;
+          final rawAuction = data['auctionId'];
+          final startedAuction = rawAuction is num
+              ? rawAuction.toInt()
+              : int.tryParse('$rawAuction');
+          if (startedAuction != null && startedAuction != widget.auctionId) {
+            return;
+          }
+          final rawProduct = data['productId'];
+          final productId = rawProduct is num
+              ? rawProduct.toInt()
+              : int.tryParse('$rawProduct');
+          final lot = data['lotNumber']?.toString().trim();
+          final lotLabel = (lot == null || lot.isEmpty) ? '' : lot;
+          FCMService().showRoomAlert(
+            title: 'countdownStartedTitle'.tr(),
+            body: lotLabel.isEmpty
+                ? 'countdownStartedTitle'.tr()
+                : 'countdownStartedBody'.tr(namedArgs: {'lot': lotLabel}),
+            dedupeKey: 'countdown-${widget.auctionId}-${productId ?? ''}',
+            type: 'COUNTDOWN_STARTED',
+            payload: {
+              'type': 'AUCTION_ENDING_SOON',
+              'alert': 'COUNTDOWN_STARTED',
+              'auctionId': '${widget.auctionId}',
+              if (productId != null) 'productId': '$productId',
+            },
           );
         });
 
@@ -440,6 +487,8 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
     _bidRejectedSubscription?.cancel();
     _bidAcceptedSubscription?.cancel();
     _auctionSyncSubscription?.cancel();
+    _auctionStartedAlertSubscription?.cancel();
+    _lotCountdownSubscription?.cancel();
     _swipeHideTimer?.cancel();
     _bidAckTimer?.cancel();
     _cancelFailSafeTimer();
@@ -843,14 +892,18 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
               break;
             }
           }
-          final keepSold = sold == true || stamped?.isSold == true;
-          _productSold[endedProductId] = keepSold;
-          if (keepSold && event.winner != null) {
+          final explicit = closedLotSoldFlag(
+            eventIsSold: sold,
+            previousSold: _productSold[endedProductId] ?? stamped?.isSold,
+          );
+          if (explicit == null) return;
+          _productSold[endedProductId] = explicit;
+          if (explicit && event.winner != null) {
             _productWinners[endedProductId] = event.winner!;
           }
           if (stamped == null) return;
-          stamped.isSold = keepSold;
-          stamped.isExpired = !keepSold;
+          stamped.isSold = explicit;
+          stamped.isExpired = !explicit;
         }
 
         stampClosedLot();

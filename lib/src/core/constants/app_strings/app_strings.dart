@@ -612,6 +612,12 @@ class AppStrings {
   static const String oneStepBid = 'oneStepBid';
   static const String bid = 'bid';
   static const String priceUpdatedRetry = 'priceUpdatedRetry';
+  static const String bidSessionRetry = 'bidSessionRetry';
+  static const String bidProfileIncomplete = 'bidProfileIncomplete';
+  static const String countdownStartedTitle = 'countdownStartedTitle';
+  static const String countdownStartedBody = 'countdownStartedBody';
+  static const String auctionLiveStartedTitle = 'auctionLiveStartedTitle';
+  static const String auctionLiveStartedBody = 'auctionLiveStartedBody';
   static const String bidSentSuccessfully = 'bidSentSuccessfully';
   static const String bidSendFailed = 'bidSendFailed';
   static const String bidConfirming = 'bidConfirming';

@@ -29,4 +29,13 @@ void main() {
       8800,
     );
   });
+
+  test('a rejected amount selects the server minimum step', () {
+    final steps = buildBidSteps(10, 50);
+    expect(steps[49], 520);
+    expect(bidStepIndexForMinimum(steps, 20), 0);
+    expect(bidStepIndexForMinimum(steps, 520), 49);
+    final raised = buildBidSteps(500, 50);
+    expect(bidStepIndexForMinimum(raised, 520), 0);
+  });
 }

@@ -62,6 +62,15 @@ num nextOneStepBid({
   return floor + getIncrementForPrice(floor, productId: productId);
 }
 
+/// Index of the first ladder step that meets the server minimum.
+/// The last step is used when every step is still below that minimum.
+int bidStepIndexForMinimum(List<num> steps, num minimumBid) {
+  if (steps.isEmpty) return 0;
+  final index = steps.indexWhere((step) => step >= minimumBid);
+  if (index < 0) return steps.length - 1;
+  return index;
+}
+
 /// Builds [count] successive bid amounts starting from [basePrice],
 /// recalculating the increment at each step so threshold crossings are
 /// respected (e.g. 1480 +20 = 1500, then 1500 +50 = 1550, not +20).

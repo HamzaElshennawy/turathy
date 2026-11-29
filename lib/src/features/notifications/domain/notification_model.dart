@@ -230,6 +230,9 @@ class NotificationModel {
   }
 
   String formattedTitleFor(String languageCode) {
+    if (data?['alert']?.toString() == 'COUNTDOWN_STARTED') {
+      return AppStrings.countdownStartedTitle.tr();
+    }
     if (type == null) {
       return _localizedTitleFallback(localizedTitleFor(languageCode));
     }

@@ -719,12 +719,16 @@ class BidRejectedEvent {
   /// The product ID for which the bid attempt was made.
   final int? productId;
 
+  /// Server code: BID_REJECTED, UNAUTHORIZED, PROFILE_INCOMPLETE, …
+  final String? code;
+
   /// Default constructor for bid rejection notifications.
   const BidRejectedEvent({
     required this.message,
     this.currentPrice,
     this.minimumBid,
     this.productId,
+    this.code,
   });
 
   /// Parses rejection details from the socket broadcast.
@@ -734,6 +738,7 @@ class BidRejectedEvent {
       currentPrice: _socketNum(json['currentPrice']),
       minimumBid: _socketNum(json['minimumBid']),
       productId: _socketInt(json['productId']),
+      code: json['code']?.toString(),
     );
   }
 
@@ -744,6 +749,7 @@ class BidRejectedEvent {
       if (currentPrice != null) 'currentPrice': currentPrice,
       if (minimumBid != null) 'minimumBid': minimumBid,
       if (productId != null) 'productId': productId,
+      if (code != null) 'code': code,
     };
   }
 

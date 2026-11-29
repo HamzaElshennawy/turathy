@@ -34,6 +34,7 @@ class NotificationPrefs {
       case 'AUCTION_STARTED':
         return _read(keyAuctionStarted);
       case 'AUCTION_ENDING_SOON':
+      case 'COUNTDOWN_STARTED':
         return _read(keyCountdown);
       case 'OUTBID':
         return _read(keyOutbid);
@@ -47,6 +48,9 @@ class NotificationPrefs {
 
   /// Prefer explicit data.type, then nested payload fields.
   static String? resolveType(Map<String, dynamic> data) {
+    if (data['alert']?.toString() == 'COUNTDOWN_STARTED') {
+      return 'COUNTDOWN_STARTED';
+    }
     final direct = data['type']?.toString();
     if (direct != null && direct.isNotEmpty) return direct;
     final nested = data['notificationType']?.toString();

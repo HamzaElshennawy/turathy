@@ -35,6 +35,9 @@ class SocketService {
   /// The underlying Socket.IO client instance.
   io.Socket? _socket;
 
+  /// Token baked into [_socket]. Empty when the engine opened before login.
+  String? _handshakeToken;
+
   /// Timer used to periodically check if the connection is still alive (Heartbeat).
   Timer? _heartbeatTimer;
 
@@ -112,6 +115,7 @@ class SocketService {
     _handshake = handshake;
 
     if (_socket == null) {
+      _handshakeToken = CachedVariables.token ?? '';
       _socket = io.io(
         SocketConfig.baseUrl,
         SocketConfig.optionsFor(token: CachedVariables.token),
@@ -535,6 +539,7 @@ class SocketService {
     _socket?.disconnect();
     _socket?.dispose();
     _socket = null;
+    _handshakeToken = null;
     _lifecycleListenersAttached = false;
     _eventListenersAttached = false;
     _handshake = null;
@@ -545,6 +550,16 @@ class SocketService {
         lastDisconnectionTime: DateTime.now(),
       ),
     );
+  }
+
+  /// The live engine keeps the token it was created with. A later login does
+  /// not update that handshake, so a bid would be rejected as unauthorized.
+  Future<void> ensureCurrentAuth() async {
+    final token = CachedVariables.token ?? '';
+    if (token.isEmpty) return;
+    if (_socket != null && _handshakeToken == token) return;
+    if (_socket == null) return;
+    await reconnectWithAuth();
   }
 
   /// Recreate the engine after login, logout, or token refresh.

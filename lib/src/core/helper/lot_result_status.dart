@@ -92,7 +92,17 @@ bool badgeLotWasSold({
   );
 }
 
-/// «لم يُبع» needs a server close. Sitting before the live lot is not enough.
+/// Writes the server flag. A missing flag keeps the previous decision.
+bool? closedLotSoldFlag({
+  required bool? eventIsSold,
+  required bool? previousSold,
+}) {
+  if (eventIsSold == null) return previousSold;
+  return eventIsSold;
+}
+
+/// «لم يُبع» needs an explicit unsold flag or an expiry written from that flag.
+/// Ending the whole auction is not a decision for a lot that has no flag.
 bool lotExplicitlyUnsold({
   bool? productIsExpired,
   bool? eventIsSold,
@@ -100,7 +110,7 @@ bool lotExplicitlyUnsold({
 }) {
   if (eventIsSold == false) return true;
   if (productIsExpired == true) return true;
-  return auctionClosed;
+  return false;
 }
 
 /// Sold only when [isSold]. Unsold only when [explicitlyUnsold].

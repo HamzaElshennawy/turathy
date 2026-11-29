@@ -296,4 +296,29 @@ void main() {
     expect(shouldEmitLiveBid(pendingForProduct: true), isFalse);
     expect(shouldEmitLiveBid(pendingForProduct: false), isTrue);
   });
+
+  test('rejection text follows the server code', () {
+    expect(
+      bidRejectionMessageKey(
+        code: 'BID_REJECTED',
+        message: 'Bid was not accepted',
+      ),
+      'priceUpdatedRetry',
+    );
+    expect(
+      bidRejectionMessageKey(code: 'UNAUTHORIZED', message: 'Unauthorized'),
+      'bidSessionRetry',
+    );
+    expect(
+      bidRejectionMessageKey(
+        code: 'PROFILE_INCOMPLETE',
+        message: 'Please complete your profile',
+      ),
+      'bidProfileIncomplete',
+    );
+    expect(
+      bidRejectionMessageKey(code: 'GENERIC', message: 'Something went wrong'),
+      'bidSendFailed',
+    );
+  });
 }

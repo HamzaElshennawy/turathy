@@ -25,6 +25,7 @@ import '../analytics/analytics_service.dart';
 import '../locale/app_locale_sync.dart';
 import 'notification_prefs.dart';
 import 'live_room_visibility.dart';
+import 'live_alert_gate.dart';
 import 'package:turathy/src/routing/app_router.dart';
 import 'package:turathy/src/routing/rout_constants.dart';
 import 'dart:convert';
@@ -327,6 +328,12 @@ class FCMService {
       return;
     }
 
+    final dedupeKey = liveAlertDedupeKey(type: typeUpper, data: data);
+    if (dedupeKey != null && !LiveAlertGate.allow(dedupeKey)) {
+      log('Suppressed duplicate live alert $dedupeKey');
+      return;
+    }
+
     await _localNotifications.show(
       message.hashCode,
       localized.title,
@@ -347,6 +354,39 @@ class FCMService {
         ),
       ),
       payload: jsonEncode(data),
+    );
+  }
+
+  /// Android heads-up for a live-room event. Sound stays on; the ongoing
+  /// chronometer channel is separate and stays silent.
+  Future<void> showRoomAlert({
+    required String title,
+    required String body,
+    required String dedupeKey,
+    required String type,
+    Map<String, dynamic>? payload,
+  }) async {
+    if (!Platform.isAndroid) return;
+    if (title.isEmpty && body.isEmpty) return;
+    final allowed = await NotificationPrefs.shouldShowType(type);
+    if (!allowed) return;
+    if (!LiveAlertGate.allow(dedupeKey)) return;
+    await _localNotifications.show(
+      dedupeKey.hashCode,
+      title,
+      body,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'turathy_notifications',
+          'Alturath Aljmeel Co. Notifications',
+          channelDescription: 'Notifications from Alturath Aljmeel Co. app',
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/launcher_icon',
+          playSound: true,
+        ),
+      ),
+      payload: jsonEncode(payload ?? {'type': type}),
     );
   }
 
@@ -444,7 +484,8 @@ class FCMService {
     // Auction Group Logic
     if (type == 'AUCTION_STARTED' ||
         type == 'AUCTION_WON' ||
-        type == 'AUCTION_ENDING_SOON') {
+        type == 'AUCTION_ENDING_SOON' ||
+        type == 'COUNTDOWN_STARTED') {
       final auctionId = data['auction_id'] ?? data['id'] ?? data['auctionId'];
       if (auctionId != null) {
         goRouter.pushNamed(
