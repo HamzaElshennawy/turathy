@@ -192,6 +192,7 @@
     "otpResentSuccessfully": "تمت إعادة إرسال رمز التحقق بنجاح",
     "otpCodeExpiresIn": "تنتهي صلاحية الرمز خلال {}",
     "enter4DigitCode": "يرجى إدخال الرمز المكون من 4 أرقام.",
+    "otpWillBeSentByEmail": "سيتم إرسال رمز التحقق إلى بريدك الإلكتروني.",
     "otpWillBeSentBySms": "سيتم إرسال رمز التحقق عبر رسالة نصية.",
     "otpWillBeSentByWhatsapp": "سيتم إرسال رمز التحقق عبر واتساب.",
     "otpWillBeSentByWhatsappWithSmsFallback": "سيتم إرسال رمز التحقق عبر واتساب، وإذا لم يتوفر واتساب سنحاول الإرسال عبر الرسائل النصية.",

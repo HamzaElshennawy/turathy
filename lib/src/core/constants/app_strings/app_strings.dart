@@ -269,6 +269,7 @@ class AppStrings {
   static const String otpResentSuccessfully = "otpResentSuccessfully";
   static const String otpCodeExpiresIn = "otpCodeExpiresIn";
   static const String enter4DigitCode = "enter4DigitCode";
+  static const String otpWillBeSentByEmail = "otpWillBeSentByEmail";
   static const String otpWillBeSentBySms = "otpWillBeSentBySms";
   static const String otpWillBeSentByWhatsapp = "otpWillBeSentByWhatsapp";
   static const String otpWillBeSentByWhatsappWithSmsFallback =

@@ -14,6 +14,7 @@ import 'auth_controller.dart';
 import 'complete_profile_screen.dart';
 import '../data/auth_repository.dart';
 import 'otp_controller.dart';
+import 'otp_delivery_message.dart';
 import '../../main_screen.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
@@ -46,13 +47,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   String? _lastAutoSubmittedOtp;
 
   String _buildDeliveryMessage() {
-    if (_deliveryMethod == 'whatsapp' && _fallbackMethod == 'sms') {
-      return AppStrings.otpWillBeSentByWhatsappWithSmsFallback.tr();
-    }
-    if (_deliveryMethod == 'whatsapp') {
-      return AppStrings.otpWillBeSentByWhatsapp.tr();
-    }
-    return AppStrings.otpWillBeSentBySms.tr();
+    return otpDeliveryMessageKey(
+      deliveryMethod: _deliveryMethod,
+      fallbackMethod: _fallbackMethod,
+    ).tr();
   }
 
   @override

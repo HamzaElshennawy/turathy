@@ -193,6 +193,7 @@
     "otpResentSuccessfully": "OTP resent successfully",
     "otpCodeExpiresIn": "Code expires in {}",
     "enter4DigitCode": "Please enter the 4-digit code.",
+    "otpWillBeSentByEmail": "Your verification code will be sent to your email.",
     "otpWillBeSentBySms": "Your verification code will be sent by SMS.",
     "otpWillBeSentByWhatsapp": "Your verification code will be sent on WhatsApp.",
     "otpWillBeSentByWhatsappWithSmsFallback": "Your verification code will be sent on WhatsApp. If WhatsApp is unavailable, we will try SMS.",

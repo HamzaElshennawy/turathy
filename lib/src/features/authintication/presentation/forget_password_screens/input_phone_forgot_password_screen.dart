@@ -18,6 +18,7 @@ import '../../../../utils/validators.dart';
 import '../../../../core/common_widgets/phone_number_field.dart';
 import '../../data/auth_repository.dart';
 import '../country_code_provider.dart';
+import '../otp_delivery_message.dart';
 import '../auth_controller.dart';
 import 'reset_password_screen.dart';
 import 'forgot_password_controller.dart';
@@ -161,12 +162,13 @@ class _InputPhoneForgotPasswordScreenState
 
                                 if (challengeToken != null) {
                                   if (!_isEmailMode) {
-                                    final deliveryMessage =
-                                        destination.startsWith('+966')
-                                        ? AppStrings.otpWillBeSentBySms.tr()
-                                        : AppStrings
-                                              .otpWillBeSentByWhatsappWithSmsFallback
-                                              .tr();
+                                    final notifier = ref.read(
+                                      forgotPasswordControllerProvider.notifier,
+                                    );
+                                    final deliveryMessage = otpDeliveryMessageKey(
+                                      deliveryMethod: notifier.lastDeliveryMethod,
+                                      fallbackMethod: notifier.lastFallbackMethod,
+                                    ).tr();
                                     AppFunctions.showSnackBar(
                                       context: context,
                                       message: deliveryMessage,

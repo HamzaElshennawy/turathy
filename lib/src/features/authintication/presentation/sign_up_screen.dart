@@ -20,6 +20,7 @@ import '../../../core/constants/app_functions/app_functions.dart';
 import '../../../utils/validators.dart';
 import 'auth_controller.dart';
 import 'complete_profile_screen.dart';
+import 'otp_delivery_message.dart';
 import 'otp_screen.dart';
 import 'sign_in_screen.dart';
 import 'widgets/social_login_buttons.dart';
@@ -211,19 +212,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                                         result['deliveryMethod'] as String?;
                                     final fallbackMethod =
                                         result['fallbackMethod'] as String?;
-                                    final deliveryMessage =
-                                        deliveryMethod == 'whatsapp' &&
-                                                fallbackMethod == 'sms'
-                                            ? AppStrings
-                                                .otpWillBeSentByWhatsappWithSmsFallback
-                                                .tr()
-                                            : deliveryMethod == 'whatsapp'
-                                            ? AppStrings
-                                                .otpWillBeSentByWhatsapp
-                                                .tr()
-                                            : AppStrings
-                                                .otpWillBeSentBySms
-                                                .tr();
+                                    final deliveryMessage = otpDeliveryMessageKey(
+                                      deliveryMethod: deliveryMethod,
+                                      fallbackMethod: fallbackMethod,
+                                    ).tr();
                                     AppFunctions.showSnackBar(
                                       context: context,
                                       message: deliveryMessage,

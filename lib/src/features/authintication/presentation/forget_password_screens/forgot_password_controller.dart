@@ -16,6 +16,9 @@ import '../../data/auth_repository.dart';
 class ForgotPasswordController extends StateNotifier<AsyncValue<void>> {
   ForgotPasswordController() : super(const AsyncValue.data(null));
 
+  String? lastDeliveryMethod;
+  String? lastFallbackMethod;
+
   /// Requests a password reset OTP for the specified phone number.
   /// 
   /// The [e164Phone] must be in international format (e.g., +9665XXXXXXXX).
@@ -34,6 +37,8 @@ class ForgotPasswordController extends StateNotifier<AsyncValue<void>> {
     }
     
     state = const AsyncValue.data(null);
+    lastDeliveryMethod = result.value?['deliveryMethod'] as String?;
+    lastFallbackMethod = result.value?['fallbackMethod'] as String?;
     return result.value?['challengeToken'] as String?;
   }
 
