@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 // import 'package:agora_rtc_engine/agora_rtc_engine.dart';
@@ -1370,7 +1371,7 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '${'preAuctionPhase'.tr()} - ${'liveStartsAt'.tr()}: ${DateFormat('MMM d, h:mm a').format(auction.liveStartDate!)}',
+                                '${'preAuctionPhase'.tr()} - ${'liveStartsAt'.tr()}: ${LocaleNormalizer.dateFormat('MMM d, h:mm a').format(auction.liveStartDate!)}',
                                 style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(
                                       fontWeight: FontWeight.bold,

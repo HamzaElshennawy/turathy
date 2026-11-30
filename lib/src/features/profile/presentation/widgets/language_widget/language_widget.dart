@@ -7,6 +7,7 @@ import '../../../../../core/helper/cache/cache_helper.dart';
 import '../../../../../core/helper/cache/cached_keys.dart';
 import '../../../../../core/helper/cache/cached_variables.dart';
 import '../../../../../core/helper/locale/app_locale_sync.dart';
+import '../../../../../core/helper/locale/locale_normalizer.dart';
 import '../../../../authintication/presentation/auth_controller.dart';
 import '../../../controller/language_controller.dart';
 
@@ -24,6 +25,7 @@ class LanguageWidget extends ConsumerWidget {
     if (localization == null) return;
 
     await context.setLocale(Locale(languageCode, ''));
+    LocaleNormalizer.apply(languageCode);
     await CacheHelper.setData(key: CachedKeys.lang, value: languageCode);
     CachedVariables.lang = languageCode;
 

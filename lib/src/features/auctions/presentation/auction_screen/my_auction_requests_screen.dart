@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/auction_screen.dart';
@@ -186,7 +187,7 @@ class _RequestCardWidget extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        DateFormat('MMM d, yyyy').format(request.createdAt),
+                        LocaleNormalizer.dateFormat('MMM d, yyyy').format(request.createdAt),
                         style: TextStyle(
                           fontSize: 13,
                           color: Colors.grey.shade600,

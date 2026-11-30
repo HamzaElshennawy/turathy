@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -7,7 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:turathy/src/app_root.dart';
 
+import 'src/core/helper/app_error_screen.dart';
 import 'src/core/helper/flutter_error_text.dart';
+import 'src/core/helper/locale/locale_normalizer.dart';
 import 'src/core/helper/cache/cache_helper.dart';
 import 'src/core/helper/cache/cached_keys.dart';
 import 'src/core/helper/cache/cached_variables.dart';
@@ -34,6 +37,10 @@ void main() async {
   CacheHelper.init();
   await LocalStorageThemeRepo.getTheme();
   CachedVariables.lang = await CacheHelper.getData(key: CachedKeys.lang);
+  await LocaleNormalizer.install(savedLanguage: CachedVariables.lang);
+  final uiLanguage = LocaleNormalizer.languageCode(
+    saved: CachedVariables.lang,
+  );
 
   // Initialize FCM service (un-awaited by design; log instead of swallowing
   // a boot failure so token registration issues stay diagnosable).
@@ -51,12 +58,7 @@ void main() async {
       child: EasyLocalization(
         supportedLocales: const [Locale('en', ''), Locale('ar', '')],
         path: 'assets/lang',
-        startLocale: Locale(
-          (CachedVariables.lang ?? 'ar').toLowerCase().startsWith('en')
-              ? 'en'
-              : 'ar',
-          '',
-        ),
+        startLocale: Locale(uiLanguage),
         fallbackLocale: const Locale('ar', ''),
         child: const App(),
       ),
@@ -66,26 +68,23 @@ void main() async {
 
 void registerErrorHandler() {
   FlutterError.onError = (FlutterErrorDetails details) {
-    debugPrint(readableFlutterError(details));
+    developer.log(
+      readableFlutterError(details),
+      name: 'turathy.flutter',
+      level: 1000,
+    );
     FlutterError.presentError(details);
   };
   PlatformDispatcher.instance.onError = (Object exception, StackTrace stackTrace) {
-    debugPrint('$exception\n$stackTrace');
+    developer.log(
+      '$exception\n$stackTrace',
+      name: 'turathy.flutter',
+      level: 1000,
+    );
     return true;
   };
   ErrorWidget.builder = (FlutterErrorDetails details) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.red,
-        title: const Text('An error occurred'),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: SelectableText(readableFlutterError(details)),
-        ),
-      ),
-    );
+    return buildAppErrorScreen(details, diagnostics: kDebugMode);
   };
 }
 

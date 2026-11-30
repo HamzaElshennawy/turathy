@@ -1,4 +1,5 @@
 import 'package:turathy/src/core/helper/cache/cached_variables.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:turathy/src/features/profile/data/profile_repository.dart';
 
 /// Keeps push/email language aligned with the in-app locale (ar ↔ AR, en ↔ EN).
@@ -6,11 +7,8 @@ class AppLocaleSync {
   AppLocaleSync._();
 
   /// Current UI language code (`ar` / `en`), default Arabic for this market.
-  static String get uiLanguageCode {
-    final raw = (CachedVariables.lang ?? 'ar').trim().toLowerCase();
-    if (raw.startsWith('en')) return 'en';
-    return 'ar';
-  }
+  static String get uiLanguageCode =>
+      LocaleNormalizer.languageCode(saved: CachedVariables.lang);
 
   static bool get isArabic => uiLanguageCode == 'ar';
 

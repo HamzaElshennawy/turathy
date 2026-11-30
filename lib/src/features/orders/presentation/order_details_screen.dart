@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -989,7 +990,7 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
         children: [
           _buildInfoRow(
             AppStrings.orderDate.tr(),
-            DateFormat('dd MMM yyyy').format(order.date),
+            LocaleNormalizer.dateFormat('dd MMM yyyy').format(order.date),
           ),
           _buildInfoRow(
             AppStrings.totalAmount.tr(),

@@ -14,6 +14,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:turathy/src/features/authintication/presentation/auth_controller.dart';
@@ -385,16 +386,16 @@ class _AuctionCardState extends ConsumerState<AuctionCard> {
         children: [
           if (widget.auction.liveStartDate != null) ...[
             Text(
-              '${'preAuctionStartsAt'.tr()}: ${DateFormat('MMM d, h:mm a').format(startDate)}',
+              '${'preAuctionStartsAt'.tr()}: ${LocaleNormalizer.dateFormat('MMM d, h:mm a').format(startDate)}',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF1B5E20)),
             ),
             Text(
-              '${'liveStartsAt'.tr()}: ${DateFormat('MMM d, h:mm a').format(widget.auction.liveStartDate!)}',
+              '${'liveStartsAt'.tr()}: ${LocaleNormalizer.dateFormat('MMM d, h:mm a').format(widget.auction.liveStartDate!)}',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.black54),
             ),
           ] else ...[
             Text(
-              '${AppStrings.startedAt.tr()}: ${DateFormat('MMM d, h:mm a').format(startDate)}',
+              '${AppStrings.startedAt.tr()}: ${LocaleNormalizer.dateFormat('MMM d, h:mm a').format(startDate)}',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Color(0xFF1B5E20)),
             ),
           ],
@@ -403,7 +404,7 @@ class _AuctionCardState extends ConsumerState<AuctionCard> {
     } else if (isEnded) {
       // Archive: Auction has passed its expiry
       return Text(
-        '${AppStrings.endedOn.tr()}: ${DateFormat('MMM d, h:mm a').format(expiryDate)}',
+        '${AppStrings.endedOn.tr()}: ${LocaleNormalizer.dateFormat('MMM d, h:mm a').format(expiryDate)}',
         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey),
       );
     } else {

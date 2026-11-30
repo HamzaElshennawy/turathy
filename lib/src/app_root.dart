@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'core/helper/locale/locale_normalizer.dart';
 import 'features/live_activity/live_activity_bootstrap.dart';
 import 'features/profile/controller/theme_controller.dart';
 import 'features/settings/data/app_config_repository.dart';
@@ -50,6 +51,8 @@ class App extends ConsumerWidget {
       ],
       supportedLocales: context.supportedLocales,
       locale: context.locale,
+      localeResolutionCallback: LocaleNormalizer.resolve,
+      localeListResolutionCallback: LocaleNormalizer.resolveList,
       theme:
           FlexThemeData.light(
             useMaterial3: true,

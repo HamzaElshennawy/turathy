@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -222,7 +223,7 @@ class _PaymentCard extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  DateFormat('dd/MM/yyyy').format(payment.createdAt),
+                  LocaleNormalizer.dateFormat('dd/MM/yyyy').format(payment.createdAt),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurface.withOpacity(0.5),
                   ),

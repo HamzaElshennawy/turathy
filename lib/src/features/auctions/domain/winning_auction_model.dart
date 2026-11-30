@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 
 class WinningAuctionModel {
   final int id;
@@ -151,12 +152,15 @@ class WinningAuctionModel {
         : (auctionDescriptionEn ?? '');
   }
 
-  String get formattedPrice =>
-      NumberFormat.currency(symbol: 'SAR ', decimalDigits: 2).format(price);
+  String get formattedPrice => NumberFormat.currency(
+        locale: LocaleNormalizer.intlLocale,
+        symbol: 'SAR ',
+        decimalDigits: 2,
+      ).format(price);
 
   String get formattedCreatedAt =>
-      DateFormat('dd/MM/yyyy hh:mm a').format(createdAt);
+      LocaleNormalizer.dateFormat('dd/MM/yyyy hh:mm a').format(createdAt);
 
   String get formattedStartDate =>
-      DateFormat('dd/MM/yyyy hh:mm a').format(auctionStartDate);
+      LocaleNormalizer.dateFormat('dd/MM/yyyy hh:mm a').format(auctionStartDate);
 }

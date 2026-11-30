@@ -11,6 +11,7 @@ import 'dart:developer';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:photo_view/photo_view.dart';
@@ -170,7 +171,7 @@ abstract class AppFunctions {
   /// Formats an ISO date string to a "Day, Month d" format.
   static String formatDateTimeFromString({required String date}) {
     DateTime parsedDate = DateTime.parse(date);
-    return DateFormat('EEEE, MMMM d').format(parsedDate);
+    return LocaleNormalizer.dateFormat('EEEE, MMMM d').format(parsedDate);
   }
 
   /// Formats an ISO date string to "Day Month d, yyyy" (common in session lists).
@@ -178,13 +179,13 @@ abstract class AppFunctions {
     required String date,
   }) {
     DateTime parsedDate = DateTime.parse(date);
-    return DateFormat('EEEE MMMM d, yyyy').format(parsedDate);
+    return LocaleNormalizer.dateFormat('EEEE MMMM d, yyyy').format(parsedDate);
   }
 
   /// Converts a 24-hour time string ("HH:mm:ss") to 12-hour format ("h:mm AM").
   static String convertTimeFormat(String time24) {
-    final format24 = DateFormat('HH:mm:ss');
-    final format12 = DateFormat('h:mm a');
+    final format24 = LocaleNormalizer.dateFormat('HH:mm:ss');
+    final format12 = LocaleNormalizer.dateFormat('h:mm a');
 
     final time = format24.parse(time24);
     return format12.format(time);

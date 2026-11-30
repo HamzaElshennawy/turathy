@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -929,9 +930,7 @@ class _AuctionScreenState extends ConsumerState<AuctionScreen> {
 
   String _formatDate(DateTime? date) {
     if (date == null) return '';
-    return DateFormat(
-      'd MMMM, h:mm a',
-    ).format(date); // Example: 14 December, 10:30 AM
+    return LocaleNormalizer.dateFormat('d MMMM, h:mm a').format(date);
   }
 
   Widget _buildInfoRow(

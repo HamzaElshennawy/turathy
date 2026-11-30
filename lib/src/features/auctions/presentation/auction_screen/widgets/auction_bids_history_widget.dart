@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -234,7 +235,7 @@ class AuctionBidsHistoryWidget extends ConsumerWidget {
   String _formatTime(String createdAt) {
     try {
       final date = DateTime.parse(createdAt).toLocal();
-      return DateFormat('h:mm a').format(date);
+      return LocaleNormalizer.dateFormat('h:mm a').format(date);
     } catch (e) {
       return '';
     }

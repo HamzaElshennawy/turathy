@@ -15,6 +15,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:turathy/src/core/helper/locale/locale_normalizer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:turathy/src/core/time/server_clock.dart';
@@ -260,7 +261,7 @@ class _HorizontalAuctionCardState extends ConsumerState<HorizontalAuctionCard> {
               if (startDate.isAfter(now)) {
                 // Incoming Auction Date
                 return Text(
-                  '${AppStrings.startedAt.tr()}: ${DateFormat('MMM d').format(startDate)}',
+                  '${AppStrings.startedAt.tr()}: ${LocaleNormalizer.dateFormat('MMM d').format(startDate)}',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -270,7 +271,7 @@ class _HorizontalAuctionCardState extends ConsumerState<HorizontalAuctionCard> {
               } else if (expiryDate.isBefore(now)) {
                 // Archived Auction Date
                 return Text(
-                  '${AppStrings.endedOn.tr()}: ${DateFormat('MMM d').format(expiryDate)}',
+                  '${AppStrings.endedOn.tr()}: ${LocaleNormalizer.dateFormat('MMM d').format(expiryDate)}',
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
