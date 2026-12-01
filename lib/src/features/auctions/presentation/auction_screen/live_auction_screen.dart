@@ -40,6 +40,7 @@ import 'package:turathy/src/core/helper/lot_result_status.dart';
 import '../../../../core/helper/cache/cached_variables.dart';
 import '../../../../core/helper/socket/socket_exports.dart';
 import 'package:turathy/src/core/helper/live_bid_sync.dart';
+import 'package:turathy/src/core/helper/live_lot_images.dart';
 
 import 'package:turathy/src/features/auctions/data/auction_access_service.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/profile_auction_gate.dart';
@@ -128,6 +129,7 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
   StreamSubscription? _bidRejectedSubscription;
   StreamSubscription? _bidAcceptedSubscription;
   StreamSubscription? _auctionSyncSubscription;
+  StreamSubscription? _auctionImagesSubscription;
   StreamSubscription? _auctionStartedAlertSubscription;
   StreamSubscription? _lotCountdownSubscription;
   DateTime? _scheduledFailSafeExpiry;
@@ -389,6 +391,29 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
           }
         })
         .listen(_applyLiveSnapshot);
+
+    _auctionImagesSubscription = socketService
+        .getEventStream<Map<String, dynamic>>('auctionImagesUpdated', (data) {
+          if (data is Map) return Map<String, dynamic>.from(data);
+          return null;
+        })
+        .listen((payload) {
+          if (!mounted) return;
+          final auction = ref
+              .read(auctionDetailsProvider(widget.auctionId))
+              .valueOrNull;
+          if (auction == null) return;
+          final result = applyAuctionImagesUpdated(
+            auction: auction,
+            selected: _selectedProduct,
+            activeAuctionId: widget.auctionId,
+            payload: payload,
+          );
+          if (!result.applied) return;
+          setState(() {
+            if (result.currentLot) _currentMainImageIndex = 0;
+          });
+        });
   }
 
   Future<void> _joinLiveRoom() async {
@@ -488,6 +513,7 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
     _bidRejectedSubscription?.cancel();
     _bidAcceptedSubscription?.cancel();
     _auctionSyncSubscription?.cancel();
+    _auctionImagesSubscription?.cancel();
     _auctionStartedAlertSubscription?.cancel();
     _lotCountdownSubscription?.cancel();
     _swipeHideTimer?.cancel();
