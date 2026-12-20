@@ -65,6 +65,7 @@ class AuctionItemTitleWidget extends StatelessWidget {
               context,
             ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
+            softWrap: true,
           ),
         ],
       ),

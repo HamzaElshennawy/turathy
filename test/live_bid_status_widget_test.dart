@@ -103,7 +103,7 @@ void main() {
     await _pumpFrames(tester);
 
     expect(_price(40), findsOneWidget);
-    expect(find.text('المواجهة رقم: 001'), findsOneWidget);
+    expect(find.text('عدد المزايدات: 001'), findsOneWidget);
     expect(find.text('أعلى مزايدة'), findsOneWidget);
     expect(find.text('لديك مزايدة تلقائية بحد أقصى 40 ر.س'), findsOneWidget);
 
@@ -150,7 +150,7 @@ void main() {
     await _pumpFrames(tester);
 
     expect(_price(50), findsOneWidget);
-    expect(find.text('المواجهة رقم: 002'), findsOneWidget);
+    expect(find.text('عدد المزايدات: 002'), findsOneWidget);
     expect(find.text('هناك مزايدة أعلى منك'), findsOneWidget);
     expect(find.text('أعلى مزايدة'), findsNothing);
     expect(find.text('لديك مزايدة تلقائية بحد أقصى 40 ر.س'), findsNothing);
@@ -167,7 +167,7 @@ void main() {
     await _pumpFrames(tester);
 
     expect(_price(50), findsOneWidget);
-    expect(find.text('المواجهة رقم: 002'), findsOneWidget);
+    expect(find.text('عدد المزايدات: 002'), findsOneWidget);
     expect(find.text('هناك مزايدة أعلى منك'), findsOneWidget);
     expect(find.text('أعلى مزايدة'), findsNothing);
 

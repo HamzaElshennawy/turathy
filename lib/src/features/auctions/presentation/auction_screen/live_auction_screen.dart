@@ -25,6 +25,7 @@ import 'package:turathy/src/core/helper/fcm/fcm_service.dart';
 import 'package:turathy/src/core/helper/fcm/live_room_visibility.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/utils/auction_details_helper.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/widgets/auction_main_image_widget.dart';
+import 'package:turathy/src/features/auctions/presentation/auction_screen/widgets/first_screen_fit.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/widgets/lot_action_row.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/widgets/auction_item_title_widget.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/widgets/auction_thumbnails_widget.dart';
@@ -1358,394 +1359,413 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
                   : p.displayName == auction.currentProduct;
             }, orElse: () => AuctionProducts());
 
+        final imagesToShow =
+            AuctionDetailsHelper.getImagesToShow(
+              auction,
+              activeProduct,
+            );
+        final badge = AuctionDetailsHelper.getStatusBadge(
+          auction: auction,
+          activeProduct: activeProduct,
+          isAuctionEnded: _isAuctionEnded,
+          isSoldOverride: activeProduct?.id != null
+              ? _productSold[activeProduct!.id]
+              : null,
+          winnerUserIdOverride: activeProduct?.id != null
+              ? _productWinners[activeProduct!.id]?.id
+              : null,
+          userParticipatedOverride:
+              activeProduct?.id != null &&
+                  _productParticipants.contains(
+                    activeProduct!.id,
+                  )
+              ? true
+              : null,
+        );
+
         return Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (_prepServerNow != null && _prepSeconds != null)
-                      AuctionPrepBanner(
-                        serverNow: _prepServerNow!,
-                        prepSeconds: _prepSeconds!,
-                        startsAt: _prepStartsAt,
-                      ),
-                    // Agora Video (shrinks if no video)
-                    /* 
-                        // video feature currently disabled
-                        if (auction.isLiveAuction && auction.isLive == true)
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 300),
-                            child: SizedBox(
-                                    height: 300,
-                                    // AgoraVideoWidget removed
-                                    ),
-                          ),
-                        */
-
-                    // Pre-Auction Indicator
-                    if (auction.isPreAuction &&
-                        !_isAuctionEnded &&
-                        auction.liveStartDate != null)
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        color: Colors.blue.withValues(alpha: 0.1),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.hourglass_top, color: Colors.blue),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '${'preAuctionPhase'.tr()} - ${'liveStartsAt'.tr()}: ${LocaleNormalizer.dateFormat('MMM d, h:mm a').format(auction.liveStartDate!)}',
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.blue.shade800,
-                                    ),
-                              ),
+              child: LayoutBuilder(
+                builder: (context, viewport) => SingleChildScrollView(
+                  padding: const EdgeInsets.only(bottom: 32),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // The banners, the lot strip, the title and the main
+                      // image share the first screen above the fixed bidding
+                      // panel. The image gets the height left after the
+                      // others, so the title and the whole image show at open.
+                      FirstScreenFit(
+                        maxHeight: viewport.maxHeight,
+                        preferredLastHeight: 120,
+                        children: [
+                          if (_prepServerNow != null && _prepSeconds != null)
+                            AuctionPrepBanner(
+                              serverNow: _prepServerNow!,
+                              prepSeconds: _prepSeconds!,
+                              startsAt: _prepStartsAt,
                             ),
-                          ],
-                        ),
-                      ),
-
-                    //// Current Product Indicator (New)
-                    //if (auction.currentProduct != null && !_isAuctionEnded)
-                    //  Container(
-                    //    padding: const EdgeInsets.all(12),
-                    //    color: Colors.amber.withValues(alpha: 0.1),
-                    //    child: Row(
-                    //      children: [
-                    //        const Icon(
-                    //          Icons.label_outline,
-                    //          color: Colors.amber,
-                    //        ),
-                    //        const SizedBox(width: 8),
-                    //        Expanded(
-                    //          child: Text(
-                    //            '${AppStrings.currentItem.tr()}: ${auction.currentProduct}',
-                    //            style: Theme.of(context).textTheme.titleMedium
-                    //                ?.copyWith(
-                    //                  fontWeight: FontWeight.bold,
-                    //                  color: Colors.black87,
-                    //                ),
-                    //          ),
-                    //        ),
-                    //      ],
-                    //    ),
-                    //  ),
-
-                    // Items List (Horizontal scrollable)
-                    if (auction.auctionProducts != null &&
-                        auction.auctionProducts!.isNotEmpty)
-                      Container(
-                        height: 80,
-                        margin: const EdgeInsets.symmetric(vertical: 8),
-                        child: ListView.builder(
-                          controller: _scrollController,
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: auction.auctionProducts!.length,
-                          itemBuilder: (context, index) {
-                            final item = auction.auctionProducts![index];
-                            final bool isLive = auction.currentProductId != null
-                                ? item.id == auction.currentProductId
-                                : item.displayName == auction.currentProduct;
-                            final bool isSelected =
-                                item.id ==
-                                (_selectedProduct?.id ??
-                                    auction.currentProductId ??
-                                    (auction.auctionProducts
-                                        ?.firstWhere(
-                                          (p) =>
-                                              p.displayName ==
-                                              auction.currentProduct,
-                                          orElse: () => AuctionProducts(),
-                                        )
-                                        .id));
-
-                            return GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _selectedProduct = item;
-                                });
-                              },
-                              child: Container(
-                                width: 60,
-                                height: 60,
-                                margin: const EdgeInsetsDirectional.only(end: 8),
-                                decoration: BoxDecoration(
-                                  border: Border.all(
-                                    color: isLive
-                                        ? Colors
-                                              .red // Red border for LIVE item
-                                        : isSelected
-                                        ? Colors
-                                              .blue // Blue border for SELECTED item
-                                        : Colors.transparent,
-                                    width: (isLive || isSelected) ? 2 : 1,
-                                  ),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(6),
-                                      child: CachedNetworkImage(
-                                        imageUrl: item.imageUrl ?? '',
-                                        memCacheHeight: 150,
-                                        fit: BoxFit.cover,
-                                        placeholder: (context, url) =>
-                                            const SizedBox(),
-                                        errorWidget: (context, url, error) =>
-                                            const Icon(Icons.error),
-                                      ),
-                                    ),
-                                    // Status Badge Logic
-                                    Builder(
-                                      builder: (context) {
-                                        // 1. Determine "Phase" of this item relative to current live item
-                                        // Assuming list is ordered:
-                                        // Index < CurrentIndex -> Past/Sold
-                                        // Index == CurrentIndex -> Live
-                                        // Index > CurrentIndex -> Future
-
-                                        // Find index of current product
-                                        final currentIndex = auction
-                                            .auctionProducts!
-                                            .indexWhere(
-                                              (p) =>
-                                                  auction.currentProductId !=
-                                                      null
-                                                  ? p.id ==
-                                                        auction.currentProductId
-                                                  : _isSameProduct(
-                                                      p.displayName,
-                                                      auction.currentProduct,
-                                                    ),
-                                            );
-                                        // If current product not found (e.g. auction ended completely), maybe all are sold?
-                                        // Or if auction just started?
-
-                                        // If auction is ended manually, all past items are sold/won.
-
-                                        if (isLive) {
-                                          return Positioned(
-                                            bottom: 0,
-                                            left: 0,
-                                            right: 0,
-                                            child: Container(
-                                              color: Colors.red.withValues(
-                                                alpha: 0.8,
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: 2,
-                                                  ),
-                                              child: Text(
-                                                AppStrings.live.tr(),
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 8,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                                textAlign: TextAlign.center,
-                                              ),
-                                            ),
-                                          );
-                                        }
-
-                                        if (currentIndex != -1 &&
-                                            index > currentIndex) {
-                                          // Future Update
-                                          // Maybe no badge, or "WAIT"
-                                          return const SizedBox.shrink();
-                                        }
-
-                                        // FIX: If current product is not found (e.g. startup or mismatch)
-                                        // and auction is active, do NOT show "Sold" for everything.
-                                        if (currentIndex == -1 &&
-                                            !_isAuctionEnded &&
-                                            (auction.isCanceled != true &&
-                                                auction.isExpired != true)) {
-                                          return const SizedBox.shrink();
-                                        }
-
-                                        // Past lot — sold / unsold as soon as
-                                        // this item ended, even while the
-                                        // auction is still live.
-                                        final kind = visibleLotResult(
-                                          _endedLotResult(item),
-                                          thisLotHasEnded: true,
-                                        );
-                                        if (kind == LotResultKind.none) {
-                                          return const SizedBox.shrink();
-                                        }
-                                        final badgeText = lotResultStringKey(
-                                          kind,
-                                        ).tr();
-                                        final badgeColor = lotResultColor(kind);
-
-                                        return Positioned(
-                                          bottom: 0,
-                                          left: 0,
-                                          right: 0,
-                                          child: Container(
-                                            color: badgeColor.withValues(
-                                              alpha: 0.9,
-                                            ),
-                                            padding: const EdgeInsets.symmetric(
-                                              vertical: 2,
-                                            ),
-                                            child: Text(
-                                              badgeText,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 8,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                              textAlign: TextAlign.center,
-                                            ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-
-                    // Main Image -> Title -> Bids -> Thumbnails -> Description
-                    Builder(
-                      builder: (context) {
-                        final imagesToShow =
-                            AuctionDetailsHelper.getImagesToShow(
-                              auction,
-                              activeProduct,
-                            );
-                        final badge = AuctionDetailsHelper.getStatusBadge(
-                          auction: auction,
-                          activeProduct: activeProduct,
-                          isAuctionEnded: _isAuctionEnded,
-                          isSoldOverride: activeProduct?.id != null
-                              ? _productSold[activeProduct!.id]
-                              : null,
-                          winnerUserIdOverride: activeProduct?.id != null
-                              ? _productWinners[activeProduct!.id]?.id
-                              : null,
-                          userParticipatedOverride:
-                              activeProduct?.id != null &&
-                                  _productParticipants.contains(
-                                    activeProduct!.id,
-                                  )
-                              ? true
-                              : null,
-                        );
-
-                        final watched = activeProduct?.id != null &&
-                            ref.watch(favoritesControllerProvider).maybeWhen(
-                                  data: (d) => d.watchedLotIds.contains(
-                                    activeProduct!.id,
-                                  ),
-                                  orElse: () => false,
-                                );
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            AuctionMainImageWidget(
-                              key: ValueKey(activeProduct?.id),
-                              images: imagesToShow,
-                              pageController: _mainImagePageController,
-                              onPageChanged: (idx) {
-                                setState(() {
-                                  _currentMainImageIndex = idx;
-                                });
-                              },
-                              statusLabel: badge.label,
-                              statusColor: badge.color,
-                            ),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: LotActionRow(
-                                watched: watched,
-                                onWatch: activeProduct?.id == null
-                                    ? null
-                                    : () {
-                                        ref
-                                            .read(
-                                              favoritesControllerProvider
-                                                  .notifier,
-                                            )
-                                            .toggleWatchLot(activeProduct!);
-                                      },
-                                onShare: () {
-                                  final title = activeProduct?.displayName ??
-                                      auction.displayTitle;
-                                  final url = ItemShareHelper.auctionLotUrl(
-                                    auctionId: auction.id ?? widget.auctionId,
-                                    lotNumber: activeProduct?.lotNumber,
-                                    productId: activeProduct?.id,
-                                  );
-                                  showItemShareSheet(
-                                    context: context,
-                                    title: title,
-                                    url: url,
-                                  );
-                                },
-                                onWhatsApp: () {
-                                  final config =
-                                      ref.read(appConfigProvider).valueOrNull;
-                                  final lotNumber = activeProduct?.lotNumber;
-                                  if (config == null ||
-                                      supportWhatsAppUri(
-                                            config,
-                                            lotNumber: lotNumber,
-                                          ) ==
-                                          null) {
-                                    return;
-                                  }
-                                  openSupportWhatsApp(
-                                    context,
-                                    config,
-                                    lotNumber: lotNumber,
-                                  );
-                                },
-                              ),
-                            ),
-                            AuctionItemTitleWidget(
-                              auction: auction,
-                              activeProduct: activeProduct,
-                            ),
-                            AuctionBidsHistoryWidget(
-                              initialBids: auction.auctionBids ?? [],
-                              productId: activeProduct?.id,
-                            ),
-                            AuctionThumbnailsWidget(
-                              images: imagesToShow,
-                              currentIndex: _currentMainImageIndex,
-                              onTap: (idx) {
-                                _mainImagePageController.animateToPage(
-                                  idx,
+                          // Agora Video (shrinks if no video)
+                          /* 
+                              // video feature currently disabled
+                              if (auction.isLiveAuction && auction.isLive == true)
+                                AnimatedSize(
                                   duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeInOut,
-                                );
-                              },
-                            ),
-                            AuctionItemDescriptionWidget(
-                              auction: auction,
-                              activeProduct: activeProduct,
-                            ),
-                          ],
-                        );
-                      },
-                    ),
+                                  child: SizedBox(
+                                          height: 300,
+                                          // AgoraVideoWidget removed
+                                          ),
+                                ),
+                              */
 
-                    gapH24,
-                  ],
+                          // Pre-Auction Indicator
+                          if (auction.isPreAuction &&
+                              !_isAuctionEnded &&
+                              auction.liveStartDate != null)
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              color: Colors.blue.withValues(alpha: 0.1),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.hourglass_top, color: Colors.blue),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '${'preAuctionPhase'.tr()} - ${'liveStartsAt'.tr()}: ${LocaleNormalizer.dateFormat('MMM d, h:mm a').format(auction.liveStartDate!)}',
+                                      style: Theme.of(context).textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.blue.shade800,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                          //// Current Product Indicator (New)
+                          //if (auction.currentProduct != null && !_isAuctionEnded)
+                          //  Container(
+                          //    padding: const EdgeInsets.all(12),
+                          //    color: Colors.amber.withValues(alpha: 0.1),
+                          //    child: Row(
+                          //      children: [
+                          //        const Icon(
+                          //          Icons.label_outline,
+                          //          color: Colors.amber,
+                          //        ),
+                          //        const SizedBox(width: 8),
+                          //        Expanded(
+                          //          child: Text(
+                          //            '${AppStrings.currentItem.tr()}: ${auction.currentProduct}',
+                          //            style: Theme.of(context).textTheme.titleMedium
+                          //                ?.copyWith(
+                          //                  fontWeight: FontWeight.bold,
+                          //                  color: Colors.black87,
+                          //                ),
+                          //          ),
+                          //        ),
+                          //      ],
+                          //    ),
+                          //  ),
+
+                          // Items List (Horizontal scrollable)
+                          if (auction.auctionProducts != null &&
+                              auction.auctionProducts!.isNotEmpty)
+                            // Kept short so the main image has room. Where it
+                            // would still leave the image under 120 high, it
+                            // moves below the image and is reached by scrolling.
+                            FirstScreenFitMovable(
+                              child: Container(
+                                height: 56,
+                                margin: const EdgeInsets.symmetric(vertical: 4),
+                                child: ListView.builder(
+                                  controller: _scrollController,
+                                  scrollDirection: Axis.horizontal,
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  itemCount: auction.auctionProducts!.length,
+                                  itemBuilder: (context, index) {
+                                    final item = auction.auctionProducts![index];
+                                    final bool isLive = auction.currentProductId != null
+                                        ? item.id == auction.currentProductId
+                                        : item.displayName == auction.currentProduct;
+                                    final bool isSelected =
+                                        item.id ==
+                                        (_selectedProduct?.id ??
+                                            auction.currentProductId ??
+                                            (auction.auctionProducts
+                                                ?.firstWhere(
+                                                  (p) =>
+                                                      p.displayName ==
+                                                      auction.currentProduct,
+                                                  orElse: () => AuctionProducts(),
+                                                )
+                                                .id));
+
+                                    return GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedProduct = item;
+                                        });
+                                      },
+                                      child: Container(
+                                        width: 60,
+                                        height: 60,
+                                        margin: const EdgeInsetsDirectional.only(end: 8),
+                                        decoration: BoxDecoration(
+                                          border: Border.all(
+                                            color: isLive
+                                                ? Colors
+                                                      .red // Red border for LIVE item
+                                                : isSelected
+                                                ? Colors
+                                                      .blue // Blue border for SELECTED item
+                                                : Colors.transparent,
+                                            width: (isLive || isSelected) ? 2 : 1,
+                                          ),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            ClipRRect(
+                                              borderRadius: BorderRadius.circular(6),
+                                              child: CachedNetworkImage(
+                                                imageUrl: item.imageUrl ?? '',
+                                                memCacheHeight: 150,
+                                                fit: BoxFit.cover,
+                                                placeholder: (context, url) =>
+                                                    const SizedBox(),
+                                                errorWidget: (context, url, error) =>
+                                                    const Icon(Icons.error),
+                                              ),
+                                            ),
+                                            // Status Badge Logic
+                                            Builder(
+                                              builder: (context) {
+                                                // 1. Determine "Phase" of this item relative to current live item
+                                                // Assuming list is ordered:
+                                                // Index < CurrentIndex -> Past/Sold
+                                                // Index == CurrentIndex -> Live
+                                                // Index > CurrentIndex -> Future
+
+                                                // Find index of current product
+                                                final currentIndex = auction
+                                                    .auctionProducts!
+                                                    .indexWhere(
+                                                      (p) =>
+                                                          auction.currentProductId !=
+                                                              null
+                                                          ? p.id ==
+                                                                auction.currentProductId
+                                                          : _isSameProduct(
+                                                              p.displayName,
+                                                              auction.currentProduct,
+                                                            ),
+                                                    );
+                                                // If current product not found (e.g. auction ended completely), maybe all are sold?
+                                                // Or if auction just started?
+
+                                                // If auction is ended manually, all past items are sold/won.
+
+                                                if (isLive) {
+                                                  return Positioned(
+                                                    bottom: 0,
+                                                    left: 0,
+                                                    right: 0,
+                                                    child: Container(
+                                                      color: Colors.red.withValues(
+                                                        alpha: 0.8,
+                                                      ),
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            vertical: 2,
+                                                          ),
+                                                      child: Text(
+                                                        AppStrings.live.tr(),
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 8,
+                                                          fontWeight: FontWeight.bold,
+                                                        ),
+                                                        textAlign: TextAlign.center,
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+
+                                                if (currentIndex != -1 &&
+                                                    index > currentIndex) {
+                                                  // Future Update
+                                                  // Maybe no badge, or "WAIT"
+                                                  return const SizedBox.shrink();
+                                                }
+
+                                                // FIX: If current product is not found (e.g. startup or mismatch)
+                                                // and auction is active, do NOT show "Sold" for everything.
+                                                if (currentIndex == -1 &&
+                                                    !_isAuctionEnded &&
+                                                    (auction.isCanceled != true &&
+                                                        auction.isExpired != true)) {
+                                                  return const SizedBox.shrink();
+                                                }
+
+                                                // Past lot — sold / unsold as soon as
+                                                // this item ended, even while the
+                                                // auction is still live.
+                                                final kind = visibleLotResult(
+                                                  _endedLotResult(item),
+                                                  thisLotHasEnded: true,
+                                                );
+                                                if (kind == LotResultKind.none) {
+                                                  return const SizedBox.shrink();
+                                                }
+                                                final badgeText = lotResultStringKey(
+                                                  kind,
+                                                ).tr();
+                                                final badgeColor = lotResultColor(kind);
+
+                                                return Positioned(
+                                                  bottom: 0,
+                                                  left: 0,
+                                                  right: 0,
+                                                  child: Container(
+                                                    color: badgeColor.withValues(
+                                                      alpha: 0.9,
+                                                    ),
+                                                    padding: const EdgeInsets.symmetric(
+                                                      vertical: 2,
+                                                    ),
+                                                    child: Text(
+                                                      badgeText,
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 8,
+                                                        fontWeight: FontWeight.bold,
+                                                      ),
+                                                      textAlign: TextAlign.center,
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+
+                          AuctionItemTitleWidget(
+                            auction: auction,
+                            activeProduct: activeProduct,
+                          ),
+                          AuctionMainImageWidget(
+                            key: ValueKey(activeProduct?.id),
+                            images: imagesToShow,
+                            pageController: _mainImagePageController,
+                            onPageChanged: (idx) {
+                              setState(() {
+                                _currentMainImageIndex = idx;
+                              });
+                            },
+                            statusLabel: badge.label,
+                            statusColor: badge.color,
+                          ),
+                        ],
+                      ),
+
+                      // Below the first screen: actions, bids, thumbnails, text.
+                      Builder(
+                        builder: (context) {
+                          final watched = activeProduct?.id != null &&
+                              ref.watch(favoritesControllerProvider).maybeWhen(
+                                    data: (d) => d.watchedLotIds.contains(
+                                      activeProduct!.id,
+                                    ),
+                                    orElse: () => false,
+                                  );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: LotActionRow(
+                                  watched: watched,
+                                  onWatch: activeProduct?.id == null
+                                      ? null
+                                      : () {
+                                          ref
+                                              .read(
+                                                favoritesControllerProvider
+                                                    .notifier,
+                                              )
+                                              .toggleWatchLot(activeProduct!);
+                                        },
+                                  onShare: () {
+                                    final title = activeProduct?.displayName ??
+                                        auction.displayTitle;
+                                    final url = ItemShareHelper.auctionLotUrl(
+                                      auctionId: auction.id ?? widget.auctionId,
+                                      lotNumber: activeProduct?.lotNumber,
+                                      productId: activeProduct?.id,
+                                    );
+                                    showItemShareSheet(
+                                      context: context,
+                                      title: title,
+                                      url: url,
+                                    );
+                                  },
+                                  onWhatsApp: () {
+                                    final config =
+                                        ref.read(appConfigProvider).valueOrNull;
+                                    final lotNumber = activeProduct?.lotNumber;
+                                    if (config == null ||
+                                        supportWhatsAppUri(
+                                              config,
+                                              lotNumber: lotNumber,
+                                            ) ==
+                                            null) {
+                                      return;
+                                    }
+                                    openSupportWhatsApp(
+                                      context,
+                                      config,
+                                      lotNumber: lotNumber,
+                                    );
+                                  },
+                                ),
+                              ),
+                              AuctionBidsHistoryWidget(
+                                initialBids: auction.auctionBids ?? [],
+                                productId: activeProduct?.id,
+                              ),
+                              AuctionThumbnailsWidget(
+                                images: imagesToShow,
+                                currentIndex: _currentMainImageIndex,
+                                onTap: (idx) {
+                                  _mainImagePageController.animateToPage(
+                                    idx,
+                                    duration: const Duration(milliseconds: 300),
+                                    curve: Curves.easeInOut,
+                                  );
+                                },
+                              ),
+                              AuctionItemDescriptionWidget(
+                                auction: auction,
+                                activeProduct: activeProduct,
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+
+                      gapH24,
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -444,7 +444,7 @@
     "myAuctionRequests": "My Requests",
     "auctionAccessRequired": "Access Required",
     "accessGranted": "Access Granted",
-    "auctionBidNumber": "Bid NO: ",
+    "auctionBidNumber": "Number of bids: ",
     "highestBid": "Highest Bid",
     "outbid": "Outbid",
     "currentAuction": "Current Auction",

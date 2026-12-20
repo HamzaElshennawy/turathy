@@ -74,8 +74,9 @@ class HomeScreen extends ConsumerWidget {
                     gapH20,
 
                     // ── Urgency Layer (Live) ──────────────────────────────────
+                    // The widget collapses itself, including its trailing gap,
+                    // when there is no current auction.
                     const LiveAuctionsWidget(),
-                    gapH20,
 
                     // ── Activity Layer (Timed) ────────────────────────────────
                     // TODO: Restore OpenAuctionsWidget once AuctionModel parsing is fixed.
