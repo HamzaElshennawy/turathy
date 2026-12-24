@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -19,6 +20,7 @@ import 'package:turathy/src/features/auctions/domain/max_bid_model.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/live_auction_screen.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/widgets/auction_bidding_controls_widget.dart';
 import 'package:turathy/src/features/auctions/presentation/auction_screen/widgets/auction_main_image_widget.dart';
+import 'package:turathy/src/features/auctions/presentation/auction_screen/widgets/auction_prep_banner.dart';
 import 'package:turathy/src/features/favorites/data/favorites_repository.dart';
 import 'package:turathy/src/features/live_activity/live_activity_controller.dart';
 import 'package:turathy/src/features/live_activity/live_activity_gateway.dart';
@@ -80,7 +82,7 @@ void main() {
     // Same file google_fonts caches on the phone, so line breaks match.
     await _loadFont(_appFont, 'test/fixtures/fonts/Cairo_regular.ttf');
     final flutterRoot = Platform.environment['FLUTTER_ROOT'];
-    if (_shotDir != null && flutterRoot != null) {
+    if (flutterRoot != null) {
       await _loadFont(
         'MaterialIcons',
         '$flutterRoot/bin/cache/artifacts/material_fonts/'
@@ -110,7 +112,7 @@ void main() {
     (tester) async {
       await EasyLocalization.ensureInitialized();
       addTearDown(tester.view.reset);
-      final restoreErrors = _shotDir == null ? null : _ignorePluginNoise();
+      final restoreErrors = _ignorePluginNoise();
 
       var pumped = false;
       for (final phone in _phones) {
@@ -263,13 +265,180 @@ void main() {
         expect(_lotPill(), isNot(before), reason: '$name: a lot was picked');
       }
 
+      // Prep phase on the short phones, still inside this widget test.
+      final shotDir = _prepShotDirectory()..createSync(recursive: true);
+      final prep = StreamController<AuctionPrepPayload>.broadcast();
+      addTearDown(prep.close);
+      final now = DateTime.now();
+      var prepPumped = false;
+      for (final phone in [_phones[3], _phones[5]]) {
+        final (name, size, ratio, topInset, bottomInset, minW, minH) = phone;
+        _usePhone(tester, size, ratio, topInset, bottomInset);
+        if (prepPumped) {
+          await tester.pump(const Duration(milliseconds: 100));
+          await tester.pump(const Duration(milliseconds: 100));
+        } else {
+          // Drop the live ProviderScope first. Riverpod cannot add an override
+          // when the same scope is updated in place.
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump();
+          await _pumpLiveScreen(
+            tester,
+            auctionOverride: _prepAuction(now),
+            extraOverrides: [
+              auctionPrepPayloadProvider.overrideWith((ref) => prep.stream),
+            ],
+          );
+          prep.add(
+            AuctionPrepPayload(
+              auctionId: 143,
+              serverNow: now,
+              prepSeconds: 180,
+              startsAt: now.add(const Duration(minutes: 3)),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
+          prepPumped = true;
+        }
+
+        final screenHeight = size.height / ratio;
+        final scrollFinder = find
+            .descendant(
+              of: find.byType(LiveAuctionScreen),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first;
+        final scrollable = tester.state<ScrollableState>(
+          find
+              .descendant(of: scrollFinder, matching: find.byType(Scrollable))
+              .first,
+        );
+        if (scrollable.position.pixels != 0) {
+          scrollable.position.jumpTo(0);
+          await tester.pump();
+        }
+        final scroll = tester.getRect(scrollFinder);
+        final titleFinder = find.text(_lotTitle);
+        final title = tester.getRect(titleFinder);
+        final panel = tester.getRect(find.byType(AuctionBiddingControlsWidget));
+        final imageFinder = find.byType(AuctionMainImageWidget);
+        final image = tester.getRect(imageFinder);
+        final picture = tester.getRect(
+          find.descendant(of: imageFinder, matching: find.byType(AspectRatio)),
+        );
+        final bannerFinder = find.byType(AuctionPrepBanner);
+        expect(bannerFinder, findsOneWidget, reason: name);
+        final banner = tester.getRect(bannerFinder);
+        final prepLabel = find.text('جاري التحضير');
+        expect(prepLabel, findsOneWidget, reason: name);
+        final arrows = find.descendant(
+          of: imageFinder,
+          matching: find.byType(CircleAvatar),
+        );
+        expect(arrows, findsNWidgets(2), reason: name);
+        final arrowRects = [
+          for (var i = 0; i < 2; i++) tester.getRect(arrows.at(i)),
+        ];
+        final badgeText = find.descendant(
+          of: imageFinder,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is Text && (widget.data ?? '').isNotEmpty,
+          ),
+        );
+
+        debugPrint(
+          'PREP $name scroll ${scroll.top.toStringAsFixed(0)}-'
+          '${scroll.bottom.toStringAsFixed(0)} banner ${_box(banner)} '
+          'title ${title.top.toStringAsFixed(0)}-'
+          '${title.bottom.toStringAsFixed(0)} image '
+          '${image.top.toStringAsFixed(0)}-${image.bottom.toStringAsFixed(0)} '
+          'picture ${picture.width.toStringAsFixed(0)}x'
+          '${picture.height.toStringAsFixed(0)} '
+          'badgeCount ${badgeText.evaluate().length} '
+          'arrows ${arrowRects.map(_box).join(' ')} '
+          'panel ${panel.top.toStringAsFixed(0)}-'
+          '${panel.bottom.toStringAsFixed(0)}',
+        );
+
+        expect(scrollable.position.pixels, 0, reason: name);
+        expect(tester.takeException(), isNull, reason: name);
+        final titleText = tester.widget<Text>(titleFinder);
+        expect(titleText.maxLines, isNull, reason: name);
+        expect(titleText.overflow, isNull, reason: name);
+        expect(title.top, greaterThanOrEqualTo(scroll.top), reason: name);
+        expect(title.bottom, lessThanOrEqualTo(panel.top), reason: name);
+        expect(scroll.bottom, moreOrLessEquals(panel.top), reason: name);
+        expect(image.top, greaterThanOrEqualTo(title.bottom), reason: name);
+        expect(image.bottom, lessThanOrEqualTo(panel.top), reason: name);
+        expect(picture, _inside(image), reason: name);
+        expect(picture.height, greaterThanOrEqualTo(minH), reason: name);
+        expect(picture.width, greaterThanOrEqualTo(minW), reason: name);
+        expect(
+          picture.height,
+          lessThanOrEqualTo(image.width / 1.2 + 0.5),
+          reason: name,
+        );
+        for (final arrow in arrowRects) {
+          expect(arrow, _inside(image), reason: '$name arrow');
+          expect(arrow.bottom, lessThanOrEqualTo(panel.top), reason: name);
+        }
+        for (var i = 0; i < badgeText.evaluate().length; i++) {
+          final badge = tester.getRect(badgeText.at(i));
+          expect(badge, _inside(image), reason: '$name badge');
+          expect(badge.bottom, lessThanOrEqualTo(panel.top), reason: name);
+        }
+        expect(banner.height, greaterThan(0), reason: name);
+        expect(tester.getRect(prepLabel), _inside(banner), reason: name);
+        // On a short phone the banner may move below the image, the same way
+        // the lot strip already does, so the title and the picture stay whole.
+        if (banner.bottom <= panel.top + 0.5) {
+          expect(
+            banner.top,
+            greaterThanOrEqualTo(scroll.top - 0.5),
+            reason: name,
+          );
+        } else {
+          expect(
+            banner.top,
+            greaterThanOrEqualTo(image.bottom - 0.5),
+            reason: name,
+          );
+        }
+        expect(
+          panel.bottom,
+          lessThanOrEqualTo(screenHeight - bottomInset / ratio + 0.5),
+          reason: name,
+        );
+        expect(panel.top, greaterThanOrEqualTo(0), reason: name);
+        expect(find.text('بند رقم: 10'), findsOneWidget, reason: name);
+        expect(find.textContaining('4154'), findsNothing, reason: name);
+
+        await _saveShot(tester, '${shotDir.path}/prep-$name.png', ratio);
+
+        await tester.ensureVisible(bannerFinder);
+        await tester.pump();
+        final shownBanner = tester.getRect(bannerFinder);
+        final shownLabel = tester.getRect(prepLabel);
+        expect(
+          shownBanner.top,
+          greaterThanOrEqualTo(scroll.top - 0.5),
+          reason: name,
+        );
+        expect(
+          shownBanner.bottom,
+          lessThanOrEqualTo(panel.top + 0.5),
+          reason: name,
+        );
+        expect(shownLabel, _inside(shownBanner), reason: name);
+        expect(tester.takeException(), isNull, reason: name);
+        await _saveShot(tester, '${shotDir.path}/prep-$name-banner.png', ratio);
+      }
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 1));
-      if (restoreErrors != null) {
-        // Let the image cache's delayed clean-up timer fire.
-        await tester.pump(const Duration(minutes: 1));
-        restoreErrors();
-      }
+      // Let the image cache's delayed clean-up timer fire.
+      await tester.pump(const Duration(minutes: 1));
+      restoreErrors();
     },
   );
 }
@@ -323,7 +492,54 @@ String? _lotPill() {
   return found.length == 1 ? (found.single.widget as Text).data : null;
 }
 
-Future<void> _pumpLiveScreen(WidgetTester tester) async {
+Directory _prepShotDirectory() {
+  final override = Platform.environment['PREP_SCREEN_SHOT_DIR'];
+  if (override != null && override.isNotEmpty) return Directory(override);
+  return Directory(
+    '../../docs/verification/2026-12-24-pre-release-check/prep-banner',
+  );
+}
+
+AuctionModel _prepAuction(DateTime now) {
+  final lots = List<AuctionProducts>.generate(12, (index) {
+    final lot = index + 1;
+    return AuctionProducts(
+      id: 4144 + lot,
+      lotNumber: lot,
+      productAr: lot == 10 ? _lotTitle : 'بند $lot',
+      descriptionAr: lot == 10
+          ? 'مجموعة من ثلاث أوراق نقدية من موزمبيق بفئات 100 و500 و1000 '
+                'إسكودو، تحمل توشيح BANCO DE MOÇAMBIQUE بالأسود.'
+          : null,
+      bidPrice: '10',
+      images: const [' ', ' '],
+      isSold: false,
+    );
+  });
+  return AuctionModel(
+    id: 143,
+    titleAr: 'مزاد رقم 12',
+    userId: _sellerId,
+    isLiveAuction: true,
+    isLive: false,
+    isExpired: false,
+    isCanceled: false,
+    startDate: now.subtract(const Duration(days: 1)),
+    liveStartDate: now.add(const Duration(minutes: 3)),
+    expiryDate: now.add(const Duration(minutes: 3)),
+    currentProductId: 4154,
+    currentProduct: _lotTitle,
+    itemDuration: 60,
+    auctionProducts: lots,
+    auctionBids: const [],
+  );
+}
+
+Future<void> _pumpLiveScreen(
+  WidgetTester tester, {
+  AuctionModel? auctionOverride,
+  List<Override> extraOverrides = const [],
+}) async {
   final now = DateTime.now();
   final lots = List<AuctionProducts>.generate(12, (index) {
     final lot = index + 1;
@@ -342,23 +558,25 @@ Future<void> _pumpLiveScreen(WidgetTester tester) async {
       isSold: false,
     );
   });
-  final auction = AuctionModel(
-    id: 143,
-    titleAr: 'مزاد رقم 12',
-    userId: _sellerId,
-    isLiveAuction: true,
-    isLive: true,
-    isExpired: false,
-    isCanceled: false,
-    startDate: now.subtract(const Duration(days: 5)),
-    liveStartDate: now.subtract(const Duration(minutes: 10)),
-    expiryDate: now.add(const Duration(seconds: 45)),
-    currentProductId: 4154,
-    currentProduct: _lotTitle,
-    itemDuration: 60,
-    auctionProducts: lots,
-    auctionBids: const [],
-  );
+  final auction =
+      auctionOverride ??
+      AuctionModel(
+        id: 143,
+        titleAr: 'مزاد رقم 12',
+        userId: _sellerId,
+        isLiveAuction: true,
+        isLive: true,
+        isExpired: false,
+        isCanceled: false,
+        startDate: now.subtract(const Duration(days: 5)),
+        liveStartDate: now.subtract(const Duration(minutes: 10)),
+        expiryDate: now.add(const Duration(seconds: 45)),
+        currentProductId: 4154,
+        currentProduct: _lotTitle,
+        itemDuration: 60,
+        auctionProducts: lots,
+        auctionBids: const [],
+      );
 
   await tester.pumpWidget(
     RepaintBoundary(
@@ -391,6 +609,7 @@ Future<void> _pumpLiveScreen(WidgetTester tester) async {
             getUserOrdersProvider.overrideWith(
               (ref, int userId) async => <OrderModel>[],
             ),
+            ...extraOverrides,
           ],
           child: Builder(
             builder: (context) {

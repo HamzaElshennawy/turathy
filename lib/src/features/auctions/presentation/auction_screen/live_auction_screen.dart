@@ -1401,10 +1401,12 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
                         preferredLastHeight: 120,
                         children: [
                           if (_prepServerNow != null && _prepSeconds != null)
-                            AuctionPrepBanner(
-                              serverNow: _prepServerNow!,
-                              prepSeconds: _prepSeconds!,
-                              startsAt: _prepStartsAt,
+                            FirstScreenFitMovable(
+                              child: AuctionPrepBanner(
+                                serverNow: _prepServerNow!,
+                                prepSeconds: _prepSeconds!,
+                                startsAt: _prepStartsAt,
+                              ),
                             ),
                           // Agora Video (shrinks if no video)
                           /* 
@@ -1423,24 +1425,26 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen>
                           if (auction.isPreAuction &&
                               !_isAuctionEnded &&
                               auction.liveStartDate != null)
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              color: Colors.blue.withValues(alpha: 0.1),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.hourglass_top, color: Colors.blue),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      '${'preAuctionPhase'.tr()} - ${'liveStartsAt'.tr()}: ${LocaleNormalizer.dateFormat('MMM d, h:mm a').format(auction.liveStartDate!)}',
-                                      style: Theme.of(context).textTheme.titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.blue.shade800,
-                                          ),
+                            FirstScreenFitMovable(
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                color: Colors.blue.withValues(alpha: 0.1),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.hourglass_top, color: Colors.blue),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        '${'preAuctionPhase'.tr()} - ${'liveStartsAt'.tr()}: ${LocaleNormalizer.dateFormat('MMM d, h:mm a').format(auction.liveStartDate!)}',
+                                        style: Theme.of(context).textTheme.titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.blue.shade800,
+                                            ),
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
 

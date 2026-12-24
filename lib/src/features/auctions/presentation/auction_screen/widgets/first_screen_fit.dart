@@ -12,10 +12,10 @@ import 'package:flutter/widgets.dart';
 /// on the first screen, above the fixed bidding panel, whatever the title's
 /// length. A last child that is already short enough keeps its own height.
 ///
-/// One child may be wrapped in [FirstScreenFitMovable]. When leaving it in
-/// place would give the last child less than [preferredLastHeight], it is
-/// laid out after the last child instead, so the image keeps that height
-/// and the moved child is reached by scrolling.
+/// Children wrapped in [FirstScreenFitMovable] may move below the last child.
+/// When leaving them in place would give the last child less than
+/// [preferredLastHeight], they move from the top, one at a time, until the
+/// image keeps that height. A moved child is reached by scrolling.
 class FirstScreenFit extends MultiChildRenderObjectWidget {
   const FirstScreenFit({
     super.key,
@@ -57,7 +57,7 @@ class FirstScreenFit extends MultiChildRenderObjectWidget {
   }
 }
 
-/// Marks the child of a [FirstScreenFit] that may move below its last child.
+/// Marks a child of a [FirstScreenFit] that may move below its last child.
 class FirstScreenFitMovable extends ParentDataWidget<FirstScreenFitParentData> {
   const FirstScreenFitMovable({super.key, required super.child});
 
@@ -135,48 +135,66 @@ class _RenderFirstScreenFit extends RenderBox
     );
   }
 
-  /// Whether [movable] (of height [movableHeight]) goes below the last child:
-  /// left above, it would leave the last child short of the height it
-  /// prefers and could have.
-  bool _moveDown(
+  /// Movable children that leave the top, in order, until the last child can
+  /// keep the height it prefers. Live layout still has one movable child, the
+  /// lot strip. Prep adds the banner and the pre-auction indicator.
+  List<RenderBox> _childrenToMove(
     double width,
-    double usedAbove,
-    RenderBox? movable,
-    double movableHeight,
+    List<(RenderBox child, double height)> above,
   ) {
     final last = lastChild;
-    if (movable == null || last == null || !_maxHeight.isFinite) return false;
+    if (last == null || !_maxHeight.isFinite) return const [];
     final wanted = math.min(
       _preferredLastHeight,
       last.getMaxIntrinsicHeight(width),
     );
-    return _maxHeight - usedAbove < wanted && movableHeight > 0;
+    var used = 0.0;
+    for (final item in above) {
+      used += item.$2;
+    }
+    final moved = <RenderBox>[];
+    for (final item in above) {
+      if (_maxHeight - used >= wanted) break;
+      if (!_data(item.$1).movable || item.$2 <= 0) continue;
+      moved.add(item.$1);
+      used -= item.$2;
+    }
+    return moved;
+  }
+
+  double _heightKeptAbove(
+    List<(RenderBox child, double height)> above,
+    List<RenderBox> moved,
+  ) {
+    var kept = 0.0;
+    for (final item in above) {
+      if (!moved.contains(item.$1)) kept += item.$2;
+    }
+    return kept;
   }
 
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) {
     final width = constraints.maxWidth;
     final itemConstraints = BoxConstraints.tightFor(width: width);
+    final above = <(RenderBox, double)>[];
     var usedAbove = 0.0;
-    RenderBox? movable;
-    var movableHeight = 0.0;
     var child = firstChild;
     while (child != null && child != lastChild) {
       final height = child.getDryLayout(itemConstraints).height;
+      above.add((child, height));
       usedAbove += height;
-      if (movable == null && _data(child).movable) {
-        movable = child;
-        movableHeight = height;
-      }
       child = childAfter(child);
     }
-    final above = _moveDown(width, usedAbove, movable, movableHeight)
-        ? usedAbove - movableHeight
-        : usedAbove;
+    final moved = _childrenToMove(width, above);
     final last = lastChild;
     final lastHeight = last == null
         ? 0.0
-        : last.getDryLayout(_lastConstraints(width, above)).height;
+        : last
+              .getDryLayout(
+                _lastConstraints(width, _heightKeptAbove(above, moved)),
+              )
+              .height;
     return constraints.constrain(Size(width, usedAbove + lastHeight));
   }
 
@@ -187,34 +205,31 @@ class _RenderFirstScreenFit extends RenderBox
     final last = lastChild;
 
     // Every child but the last, at its natural height.
-    var usedAbove = 0.0;
-    RenderBox? movable;
+    final above = <(RenderBox, double)>[];
     var child = firstChild;
     while (child != null && child != last) {
       child.layout(itemConstraints, parentUsesSize: true);
-      usedAbove += child.size.height;
-      if (movable == null && _data(child).movable) movable = child;
+      above.add((child, child.size.height));
       child = childAfter(child);
     }
-    final movableHeight = movable?.size.height ?? 0.0;
-    final moveDown = _moveDown(width, usedAbove, movable, movableHeight);
-    final above = moveDown ? usedAbove - movableHeight : usedAbove;
+    final moved = _childrenToMove(width, above);
+    final keptAbove = _heightKeptAbove(above, moved);
 
     // The last child gets the room that is left above the fold.
-    last?.layout(_lastConstraints(width, above), parentUsesSize: true);
+    last?.layout(_lastConstraints(width, keptAbove), parentUsesSize: true);
 
     var y = 0.0;
     child = firstChild;
     while (child != null) {
-      if (!(moveDown && child == movable)) {
+      if (!moved.contains(child)) {
         _data(child).offset = Offset(0, y);
         y += child.size.height;
       }
       child = childAfter(child);
     }
-    if (moveDown && movable != null) {
-      _data(movable).offset = Offset(0, y);
-      y += movableHeight;
+    for (final item in moved) {
+      _data(item).offset = Offset(0, y);
+      y += item.size.height;
     }
     size = constraints.constrain(Size(width, y));
   }
